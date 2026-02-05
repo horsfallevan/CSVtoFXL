@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FXL Library Builder (Collector CSV → Canonical Codes → TBC Convert CSV to FXL)</title>
+  <style>
+    :root{
+      --bg:#0b0d10;
+      --border:rgba(255,255,255,.10);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.68);
+      --muted2:rgba(255,255,255,.52);
+      --accent:#8dd6ff;
+      --ok:#8bf7c1;
+      --warn:#f0c36d;
+      --bad:#f29b9b;
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      --r: 14px;
+    }
+    *{ box-sizing: border-box; }
+    body{
+      font-family: var(--sans);
+      margin: 18px;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 800px at 20% -10%, #20315a 0%, transparent 55%),
+        radial-gradient(1000px 700px at 90% 0%, #2a1f50 0%, transparent 55%),
+        var(--bg);
+    }
+    a{ color: var(--accent); text-decoration: none; }
+    a:hover{ text-decoration: underline; }
+
+    .wrap{ max-width: 1200px; margin: 0 auto; }
+
+    header{
+      display:flex; justify-content:space-between; align-items:flex-start; gap:12px;
+      margin-bottom: 12px;
+    }
+    h1{ margin: 0; font-size: 18px; }
+    .subtitle{ margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.35; max-width: 900px; }
+    .badge{
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: rgba(255,255,255,.03);
+      white-space: nowrap;
+    }
+
+    .grid{ display:grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+    @media (max-width: 980px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      padding: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .card h2{
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: rgba(255,255,255,.90);
+      display:flex; align-items:center; justify-content:space-between;
+      gap: 10px;
+    }
+    .step{
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: rgba(255,255,255,.03);
+    }
+
+    .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    input[type="file"]{ font-size: 12px; color: var(--muted); }
+    button{
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      color: rgba(255,255,255,.92);
+      cursor: pointer;
+    }
+    button.primary{
+      background: linear-gradient(180deg, rgba(141,214,255,.28), rgba(141,214,255,.10));
+      border-color: rgba(141,214,255,.35);
+      color: #eaf6ff;
+    }
+    button:disabled{ opacity: .5; cursor:not-allowed; }
+
+    .status{
+      font-size: 12px;
+      color: var(--muted2);
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+
+    .pill{
+      display:inline-flex; gap:8px; align-items:center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      color: rgba(255,255,255,.86);
+    }
+    .pill.ok{ border-color: rgba(139,247,193,.35); background: rgba(139,247,193,.08); }
+    .pill.warn{ border-color: rgba(240,195,109,.45); background: rgba(240,195,109,.10); }
+    .pill.bad{ border-color: rgba(242,155,155,.45); background: rgba(242,155,155,.10); }
+    .mono{ font-family: var(--mono); }
+
+    details{
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: rgba(255,255,255,.02);
+      padding: 10px 12px;
+      margin-top: 12px;
+    }
+    summary{
+      cursor: pointer;
+      color: rgba(255,255,255,.86);
+      font-size: 13px;
+      user-select: none;
+    }
+    .help{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .help ul{ margin: 8px 0 0 18px; }
+    .help li{ margin: 6px 0; }
+    .help code{
+      font-family: var(--mono);
+      font-size: 11px;
+      color: rgba(255,255,255,.88);
+      background: rgba(0,0,0,.25);
+      border: 1px solid rgba(255,255,255,.08);
+      padding: 2px 6px;
+      border-radius: 8px;
+    }
+
+    table{ width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td{ border-bottom: 1px solid rgba(255,255,255,.08); padding: 8px; vertical-align: top; }
+    th{ text-align: left; font-weight: 650; color: rgba(255,255,255,.85); }
+
+    select, input[type="text"]{
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.25);
+      color: rgba(255,255,255,.90);
+      outline: none;
+    }
+    .w100{ width:100%; }
+    .right{ text-align:right; }
+    .span2{ grid-column: 1 / -1; }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>FXL Library Builder</h1>
+      <div class="subtitle">
+        For your company shared folder workflow:
+        <b>Load</b> <span class="mono">master-library.json</span> → <b>Load</b> a collector CSV → <b>Run</b> mapping + review → <b>Export Updated Library JSON</b> (save to shared folder) → <b>Export</b> <span class="mono">FXL_Definitions_Points.csv</span> for TBC.
+      </div>
+    </div>
+    <div class="badge">Vanilla HTML + JS • Simple • Local safety copy</div>
+  </header>
+
+  <div class="grid">
+
+    <div class="card">
+      <h2><span>Step 1 — Load your Master Library</span><span class="step">1</span></h2>
+
+      <div class="row">
+        <input id="libFile" type="file" accept=".json,application/json" />
+        <button id="btnLoadLib" class="primary">Load Library JSON</button>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <button id="btnValidateLib" disabled>Validate</button>
+        <button id="btnDownloadLib" disabled>Export Updated Library JSON (save to shared folder)</button>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <button id="btnUseLocal" disabled>Auto-save local safety copy: ON</button>
+        <button id="btnResetLocal" disabled>Reset Local Copy</button>
+      </div>
+
+      <div id="libStatus" class="status">No library loaded yet. If you used this tool before, it may auto-load your last local copy.</div>
+      <div id="localStatus" class="status"></div>
+
+      <div class="status">
+        Canonical codes should start with a category token like <span class="mono">CONTROL.*</span>. Category is derived automatically from the first token.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Step 2 — Load a Collector CSV</span><span class="step">2</span></h2>
+
+      <div class="row">
+        <input id="csvFile" type="file" accept=".csv,text/csv,text/plain" />
+        <button id="btnLoadCSV" class="primary" disabled>Load CSV</button>
+      </div>
+
+      <div id="csvStatus" class="status">
+        Expected format: <span class="mono">PointID, Northing, Easting, Elevation, Description</span> (Description may be blank).
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <button id="btnRun" class="primary" disabled>Run Mapping</button>
+        <button id="btnExportFXL" disabled>Download FXL_Definitions_Points.csv</button>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <span class="pill ok">Auto: <span id="countAuto">0</span></span>
+        <span class="pill warn">Review: <span id="countReview">0</span></span>
+        <span class="pill">New: <span id="countNewCodes">0</span></span>
+      </div>
+
+      <div class="status">
+        Blank Description rule: if Description is empty, the tool treats <span class="mono">PointID</span> as the description seed.
+      </div>
+    </div>
+
+    <div class="card span2">
+      <h2><span>Step 3 — Review only “unsure” items</span><span class="step">3</span></h2>
+      <div class="status">
+        Default is <b>Exact match</b> (recommended). Prefix/Regex are optional when you’re confident.
+        Applying a mapping updates the library and auto-saves locally.
+      </div>
+      <div id="reviewWrap"></div>
+    </div>
+
+    <div class="card span2">
+      <h2><span>Step 4 — Preview & Export for TBC</span><span class="step">4</span></h2>
+      <div class="status">
+        The export uses your point definition header from
+        <a href="https://www.genspark.ai/api/files/s/lIAf8SOy" target="_blank" rel="noreferrer">fxl template.csv</a>:
+        <span class="mono">Name,Code,Category,Feature Layer,Label Style,Color,Include in Surface,Attributes (name and type)</span>
+      </div>
+      <div id="previewWrap"></div>
+    </div>
+
+  </div>
+
+  <details>
+    <summary>Help (baked-in instructions)</summary>
+    <div class="help">
+      <ul>
+        <li><b>Company folder workflow:</b> Store <code>master-library.json</code> in a shared folder. Everyone loads it, runs mapping, then exports an updated JSON back to that folder as a new version file.</li>
+        <li><b>Mapping logic:</b> PointID-first, Description tie-breaker. When the tool can’t decide, it asks you in the Review Queue.</li>
+        <li><b>Safer rules:</b> Use <b>Exact</b> rules first. Only use Prefix/Regex if you’re sure the pattern won’t match unrelated point families.</li>
+        <li><b>Auto-save local safety copy:</b> Keeps a local copy in your browser so you don’t lose work. Sharing still happens via exporting JSON to your shared folder.</li>
+      </ul>
+    </div>
+  </details>
+
+</div>
+
+<script>
+/* ========= Utilities ========= */
+function parseCSV(text) {
+  const rows = [];
+  let cur = '', row = [], inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], n = text[i+1];
+    if (c === '"' && inQuotes && n === '"') { cur += '"'; i++; continue; }
+    if (c === '"') { inQuotes = !inQuotes; continue; }
+    if (!inQuotes && (c === '\n' || c === '\r')) {
+      if (c === '\r' && n === '\n') i++;
+      row.push(cur); rows.push(row);
+      cur = ''; row = [];
+      continue;
+    }
+    if (!inQuotes && c === ',') { row.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.length || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(v => (v ?? '').trim() !== ''));
+}
+function downloadText(filename, content, mime="text/plain") {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+}
+function norm(s) { return (s ?? '').toString().trim().replace(/\s+/g, ' '); }
+function normLower(s) { return norm(s).toLowerCase(); }
+function escapeHtml(s) {
+  return (s ?? "").toString()
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#39;");
+}
+const el = (id) => document.getElementById(id);
+
+/* ========= Local persistence (Option 2) ========= */
+const LOCAL_KEY = "tbc_fxl_master_library_v1";
+let useLocal = true;
+let dirty = false;
+
+async function saveLocalLibrary() {
+  if (!useLocal || !LIB) return;
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(LIB));
+    el("localStatus").textContent = "Local safety copy saved in this browser.";
+  } catch {
+    el("localStatus").textContent = "Local safety copy failed (storage blocked/full).";
+  }
+}
+function loadLocalLibrary() {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch { return null; }
+}
+function clearLocalLibrary() { localStorage.removeItem(LOCAL_KEY); }
+
+function setDirty(flag) {
+  dirty = flag;
+  if (LIB) {
+    el("libStatus").textContent = `Library loaded • ${LIB.canonicalCodes.length} codes` + (dirty ? " • (modified)" : "");
+  }
+}
+
+/* ========= App state ========= */
+let LIB = null;
+let CSV_ROWS = null;
+let MAPPED = null;
+
+/* ========= Library helpers ========= */
+function categoryFromCanonical(code) {
+  const s = (code ?? "").toString().trim();
+  if (!s.includes(".")) return "REVIEW";
+  const cat = s.split(".")[0].trim();
+  return cat || "REVIEW";
+}
+function getDefaults() {
+  return (LIB && LIB.defaults) ? LIB.defaults : {
+    labelStyle: "AB_Default",
+    color: "By Layer",
+    featureLayerByCategory: {},
+    includeInSurfaceByCategory: {},
+    attributesSchema: "RawPointID:Text; RawDesc:Text; SourceCSV:Text; QAFlag:Text"
+  };
+}
+function getCanonicalList() {
+  return (LIB && Array.isArray(LIB.canonicalCodes)) ? LIB.canonicalCodes : [];
+}
+function deriveTBCFieldsForCategory(category) {
+  const d = getDefaults();
+  return {
+    featureLayer: d.featureLayerByCategory?.[category] || "",
+    includeInSurface: d.includeInSurfaceByCategory?.[category] || "No",
+    labelStyle: d.labelStyle || "AB_Default",
+    color: d.color || "By Layer",
+    attrs: d.attributesSchema || ""
+  };
+}
+function ensureCanonicalExists(code, nameOverride, categoryOverride) {
+  const list = getCanonicalList();
+  let found = list.find(x => x.code === code);
+  if (found) return { item: found, created: false };
+
+  const category = categoryOverride || categoryFromCanonical(code);
+  const tbc = deriveTBCFieldsForCategory(category);
+
+  found = {
+    code,
+    name: nameOverride || code.replaceAll(".", " "),
+    category,
+    featureLayer: tbc.featureLayer,
+    labelStyle: tbc.labelStyle,
+    color: tbc.color,
+    includeInSurface: tbc.includeInSurface,
+    attributesSchema: tbc.attrs,
+    rules: []
+  };
+  list.push(found);
+  return { item: found, created: true };
+}
+
+/* ========= Optional rule suggestions ========= */
+function suggestPrefix(pointId) {
+  const s = normLower(pointId);
+  const m = s.match(/^[a-z]+/i);
+  return m ? m[0].toLowerCase() : "";
+}
+function suggestRegex(pointId) {
+  const s = normLower(pointId);
+  if (/^[a-z]+[0-9]+$/.test(s)) {
+    const alpha = s.match(/^[a-z]+/)[0];
+    return `^${alpha}\\d+$`;
+  }
+  const alpha = suggestPrefix(pointId);
+  if (alpha) return `^${alpha}\\b.*`;
+  return "";
+}
+
+/* ========= Matching engine (aggressive) ========= */
+function ruleMatchScore(rule, pointId, desc) {
+  const pid = normLower(pointId);
+  const dsc = normLower(desc);
+  const val = normLower(rule.value || "");
+
+  if (rule.type === "pointId_exact") return (pid === val) ? 100 : 0;
+  if (rule.type === "desc_exact") return (dsc === val) ? 80 : 0;
+
+  if (rule.type === "pointId_prefix") return pid.startsWith(val) ? 70 : 0;
+  if (rule.type === "pointId_contains") return pid.includes(val) ? 60 : 0;
+
+  if (rule.type === "desc_contains") return dsc.includes(val) ? 35 : 0;
+
+  if (rule.type === "pointId_regex") {
+    try { return new RegExp(rule.value, "i").test(pointId) ? 75 : 0; } catch { return 0; }
+  }
+  return 0;
+}
+
+function classifyRow(pointId, desc) {
+  const effectiveDesc = norm(desc) ? desc : pointId;
+
+  const candidates = [];
+  for (const c of getCanonicalList()) {
+    const rules = c.rules || [];
+    let score = 0;
+    for (const r of rules) score = Math.max(score, ruleMatchScore(r, pointId, effectiveDesc));
+    if (score > 0) candidates.push({ c, score });
+  }
+
+  candidates.sort((a,b) => b.score - a.score);
+
+  if (candidates.length === 0) {
+    return { needsReview: true, canonicalCode: "REVIEW.UNMAPPED", reason: "No matching rules", suggestions: [], qaFlag: "NEEDS_MAPPING" };
+  }
+
+  const best = candidates[0];
+  const second = candidates[1];
+  const ambiguous = second && (best.score - second.score) < 10;
+  const low = best.score < 60;
+  const qaFlag = best.c.qaFlag || "AUTO";
+  const needsReview = ambiguous || low || (qaFlag === "REVIEW_REQUIRED");
+
+  return {
+    needsReview,
+    canonicalCode: needsReview ? "REVIEW.UNMAPPED" : best.c.code,
+    reason: (qaFlag === "REVIEW_REQUIRED") ? "Requires confirmation" : (ambiguous ? "Ambiguous" : (low ? "Low confidence" : "Rule match")),
+    qaFlag: needsReview ? (qaFlag === "REVIEW_REQUIRED" ? "REVIEW_REQUIRED" : "NEEDS_MAPPING") : "AUTO",
+    suggestions: candidates.slice(0,5).map(x => ({ code: x.c.code, name: x.c.name, score: x.score }))
+  };
+}
+
+/* ========= Apply review mappings ========= */
+function addAliasRuleAdvanced(canonicalCode, slangPointId, slangDesc, matchType, patternValue) {
+  const item = getCanonicalList().find(x => x.code === canonicalCode);
+  if (!item) return;
+  item.rules = item.rules || [];
+
+  const pid = normLower(slangPointId);
+  const dsc = normLower(slangDesc);
+
+  if (matchType === "exact") {
+    if (pid && !item.rules.some(r => r.type === "pointId_exact" && normLower(r.value) === pid)) item.rules.push({ type: "pointId_exact", value: pid });
+    if (dsc && !item.rules.some(r => r.type === "desc_exact" && normLower(r.value) === dsc)) item.rules.push({ type: "desc_exact", value: dsc });
+    return;
+  }
+
+  if (matchType === "prefix") {
+    const v = normLower(patternValue || "");
+    if (!v) return;
+    if (!item.rules.some(r => r.type === "pointId_prefix" && normLower(r.value) === v)) item.rules.push({ type: "pointId_prefix", value: v });
+    return;
+  }
+
+  if (matchType === "regex") {
+    const v = (patternValue || "").toString().trim();
+    if (!v) return;
+    try { new RegExp(v, "i"); } catch { alert("Invalid regex pattern."); return; }
+    if (!item.rules.some(r => r.type === "pointId_regex" && (r.value || "") === v)) item.rules.push({ type: "pointId_regex", value: v });
+    return;
+  }
+}
+
+/* ========= Export FXL Point Feature Definitions CSV ========= */
+function exportFXLPointsCSV() {
+  const header = ["Name","Code","Category","Feature Layer","Label Style","Color","Include in Surface","Attributes (name and type)"];
+  const d = getDefaults();
+  const rows = [header];
+
+  for (const c of getCanonicalList()) {
+    const category = c.category || categoryFromCanonical(c.code);
+    const tbc = deriveTBCFieldsForCategory(category);
+
+    const featureLayer = c.featureLayer || tbc.featureLayer || "";
+    const labelStyle = c.labelStyle || d.labelStyle || "";
+    const color = c.color || d.color || "";
+    const includeInSurface = c.includeInSurface || tbc.includeInSurface || "No";
+    const attrs = c.attributesSchema || d.attributesSchema || "";
+
+    rows.push([c.name || c.code, c.code, category, featureLayer, labelStyle, color, includeInSurface, attrs]);
+  }
+
+  const out = rows.map(r => r.map(cell => {
+    const s = (cell ?? "").toString();
+    if (s.includes(",") || s.includes('"') || s.includes("\n")) return '"' + s.replaceAll('"','""') + '"';
+    return s;
+  }).join(",")).join("\n");
+
+  downloadText("FXL_Definitions_Points.csv", out, "text/csv");
+}
+
+/* ========= Validate library ========= */
+function validateLibrary() {
+  if (!LIB) return;
+  const d = getDefaults();
+  const errs = [];
+  const warns = [];
+  const catLayer = d.featureLayerByCategory || {};
+  const catSurf = d.includeInSurfaceByCategory || {};
+
+  for (const c of getCanonicalList()) {
+    if (!c.code || typeof c.code !== "string") { errs.push("Missing code on an entry."); continue; }
+    if (!c.code.includes(".")) errs.push(`Code missing category token (no "."): ${c.code}`);
+    const cat = c.category || categoryFromCanonical(c.code);
+    if (!(cat in catLayer)) warns.push(`Category "${cat}" missing defaults.featureLayerByCategory (code: ${c.code})`);
+    if (!(cat in catSurf)) warns.push(`Category "${cat}" missing defaults.includeInSurfaceByCategory (code: ${c.code})`);
+  }
+
+  alert(`Errors: ${errs.length}\nWarnings: ${warns.length}\n\n${errs.length ? ("ERRORS:\n- " + errs.join("\n- ") + "\n\n") : ""}${warns.length ? ("WARNINGS:\n- " + warns.join("\n- ")) : "No warnings."}`);
+}
+
+/* ========= UI wiring ========= */
+el("btnLoadLib").addEventListener("click", async () => {
+  const f = el("libFile").files?.[0];
+  if (!f) return alert("Select a library JSON file first.");
+  try {
+    LIB = JSON.parse(await f.text());
+    if (!LIB.canonicalCodes) LIB.canonicalCodes = [];
+    if (!LIB.defaults) LIB.defaults = {};
+
+    el("btnValidateLib").disabled = false;
+    el("btnDownloadLib").disabled = false;
+    el("btnUseLocal").disabled = false;
+    el("btnResetLocal").disabled = false;
+    el("btnLoadCSV").disabled = false;
+
+    el("libStatus").textContent = `Library loaded • ${LIB.canonicalCodes.length} codes`;
+    el("localStatus").textContent = useLocal ? "Auto-save local safety copy is ON." : "Auto-save local safety copy is OFF.";
+    setDirty(false);
+    await saveLocalLibrary();
+  } catch {
+    alert("Invalid JSON library.");
+  }
+});
+
+el("btnValidateLib").addEventListener("click", () => validateLibrary());
+
+el("btnDownloadLib").addEventListener("click", () => {
+  if (!LIB) return;
+  const ts = new Date().toISOString().replaceAll(":","-").slice(0,19);
+  downloadText(`master-library_${ts}.json`, JSON.stringify(LIB, null, 2), "application/json");
+  setDirty(false);
+});
+
+el("btnUseLocal").addEventListener("click", async () => {
+  useLocal = !useLocal;
+  el("btnUseLocal").textContent = `Auto-save local safety copy: ${useLocal ? "ON" : "OFF"}`;
+  el("localStatus").textContent = useLocal ? "Auto-save enabled." : "Auto-save disabled.";
+  if (useLocal) await saveLocalLibrary();
+});
+
+el("btnResetLocal").addEventListener("click", () => {
+  const ok = confirm("Clear the locally saved library from this browser? (Does not affect shared folder files.)");
+  if (!ok) return;
+  clearLocalLibrary();
+  el("localStatus").textContent = "Local copy cleared.";
+});
+
+el("btnLoadCSV").addEventListener("click", async () => {
+  const f = el("csvFile").files?.[0];
+  if (!f) return alert("Select a collector CSV first.");
+  CSV_ROWS = parseCSV(await f.text());
+  el("csvStatus").innerHTML = `Loaded <b>${CSV_ROWS.length}</b> rows. Ready to map.`;
+  el("btnRun").disabled = false;
+
+  el("countAuto").textContent = "0";
+  el("countReview").textContent = "0";
+  el("countNewCodes").textContent = "0";
+  el("btnExportFXL").disabled = true;
+  el("reviewWrap").innerHTML = "";
+  el("previewWrap").innerHTML = "";
+});
+
+el("btnRun").addEventListener("click", async () => {
+  if (!LIB || !CSV_ROWS) return;
+
+  let auto = 0, review = 0, newCodes = 0;
+  MAPPED = [];
+  const reviewItems = [];
+
+  const ensuredReview = ensureCanonicalExists("REVIEW.UNMAPPED", "Needs Review (Unmapped)", "REVIEW");
+  if (ensuredReview.created) { newCodes++; setDirty(true); }
+
+  for (const r of CSV_ROWS) {
+    const pointId = r[0] ?? "";
+    const desc = r[4] ?? "";
+    const cls = classifyRow(pointId, desc);
+
+    const { created } = ensureCanonicalExists(cls.canonicalCode, cls.canonicalCode.replaceAll(".", " "), categoryFromCanonical(cls.canonicalCode));
+    if (created) { newCodes++; setDirty(true); }
+
+    if (cls.needsReview) { review++; reviewItems.push({ pointId, desc, cls }); }
+    else auto++;
+
+    MAPPED.push({
+      pointId,
+      northing: r[1] ?? "",
+      easting: r[2] ?? "",
+      elev: r[3] ?? "",
+      desc: norm(desc),
+      canonicalCode: cls.canonicalCode,
+      qaFlag: cls.qaFlag,
+      reason: cls.reason
+    });
+  }
+
+  if (dirty) await saveLocalLibrary();
+
+  el("countAuto").textContent = String(auto);
+  el("countReview").textContent = String(review);
+  el("countNewCodes").textContent = String(newCodes);
+  el("btnExportFXL").disabled = false;
+
+  renderReview(reviewItems);
+  renderPreview();
+});
+
+el("btnExportFXL").addEventListener("click", () => exportFXLPointsCSV());
+
+function renderReview(items) {
+  if (!items.length) {
+    el("reviewWrap").innerHTML = `<div class="status"><span class="pill ok">No review items. Your library covered this CSV.</span></div>`;
+    return;
+  }
+
+  const canonicalOptions = getCanonicalList()
+    .map(c => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.code)} — ${escapeHtml(c.name || "")}</option>`)
+    .join("");
+
+  el("reviewWrap").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Slang PointID</th>
+          <th>Desc</th>
+          <th>Why</th>
+          <th>Suggestions</th>
+          <th>Assign canonical</th>
+          <th>Rule</th>
+          <th>Pattern (optional)</th>
+          <th class="right">Apply</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map((it, idx) => {
+          const sug = (it.cls.suggestions || [])
+            .map(s => `${escapeHtml(s.code)} <span class="muted">(${s.score})</span>`)
+            .join("<br>") || `<span class="muted">none</span>`;
+
+          const defaultPick = (it.cls.suggestions && it.cls.suggestions[0])
+            ? it.cls.suggestions[0].code
+            : "REVIEW.UNMAPPED";
+
+          const pfx = suggestPrefix(it.pointId);
+          const rgx = suggestRegex(it.pointId);
+
+          return `
+            <tr>
+              <td class="mono">${escapeHtml(it.pointId)}</td>
+              <td>${escapeHtml(it.desc)}</td>
+              <td class="muted">${escapeHtml(it.cls.reason)}</td>
+              <td class="mono small">${sug}</td>
+              <td>
+                <select id="pick_${idx}" class="w100">${canonicalOptions}</select>
+                <div class="status">Default: <span class="mono">${escapeHtml(defaultPick)}</span></div>
+              </td>
+              <td>
+                <select id="rtype_${idx}" class="w100" onchange="window.__onRuleTypeChange(${idx})">
+                  <option value="exact" selected>Exact</option>
+                  <option value="prefix">Prefix</option>
+                  <option value="regex">Regex</option>
+                </select>
+              </td>
+              <td>
+                <input id="pat_${idx}" class="w100" type="text" placeholder="(not used for exact)" disabled />
+                <div class="status">Prefix: <span class="mono">${escapeHtml(pfx)}</span> • Regex: <span class="mono">${escapeHtml(rgx)}</span></div>
+              </td>
+              <td class="right">
+                <button class="primary" onclick="window.__applyReview(${idx})">Apply</button>
+              </td>
+            </tr>
+            <script>
+              setTimeout(() => {
+                const s = document.getElementById("pick_${idx}");
+                if (s) s.value = ${JSON.stringify(defaultPick)};
+              }, 0);
+            </script>
+          `;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
+
+  window.__onRuleTypeChange = (idx) => {
+    const rtype = document.getElementById("rtype_"+idx)?.value || "exact";
+    const pat = document.getElementById("pat_"+idx);
+    if (!pat) return;
+
+    if (rtype === "exact") {
+      pat.value = "";
+      pat.disabled = true;
+      pat.placeholder = "(not used for exact)";
+      return;
+    }
+    pat.disabled = false;
+
+    const pid = items[idx].pointId;
+    if (rtype === "prefix") { pat.value = suggestPrefix(pid); pat.placeholder = "e.g., ts"; }
+    if (rtype === "regex") { pat.value = suggestRegex(pid); pat.placeholder = "e.g., ^ts\\d+$"; }
+  };
+
+  window.__applyReview = async (idx) => {
+    const it = items[idx];
+    const pick = document.getElementById("pick_"+idx)?.value;
+    const rtype = document.getElementById("rtype_"+idx)?.value || "exact";
+    const pat = document.getElementById("pat_"+idx)?.value || "";
+
+    if (!pick) return alert("Choose a canonical code.");
+
+    ensureCanonicalExists(pick, pick.replaceAll(".", " "), categoryFromCanonical(pick));
+    addAliasRuleAdvanced(pick, it.pointId, it.desc, rtype, pat);
+
+    setDirty(true);
+    await saveLocalLibrary();
+
+    alert(`Saved:\n${it.pointId} → ${pick}\nRule: ${rtype}${rtype==="exact" ? "" : ("\nPattern: " + pat)}\n\nRe-run mapping to apply to full file.`);
+  };
+}
+
+function renderPreview() {
+  const rows = (MAPPED || []).slice(0, 25);
+  if (!rows.length) {
+    el("previewWrap").innerHTML = `<div class="status">Run mapping to preview the first 25 rows.</div>`;
+    return;
+  }
+
+  el("previewWrap").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>PointID</th>
+          <th class="mono">N</th>
+          <th class="mono">E</th>
+          <th class="mono">Z</th>
+          <th>Description</th>
+          <th class="mono">Canonical</th>
+          <th>QA</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(x => `
+          <tr>
+            <td class="mono">${escapeHtml(x.pointId)}</td>
+            <td class="mono">${escapeHtml(x.northing)}</td>
+            <td class="mono">${escapeHtml(x.easting)}</td>
+            <td class="mono">${escapeHtml(x.elev)}</td>
+            <td>${escapeHtml(x.desc)}</td>
+            <td class="mono">${escapeHtml(x.canonicalCode)}</td>
+            <td><span class="pill ${x.qaFlag.includes("REVIEW") || x.qaFlag.includes("NEEDS") ? "warn" : "ok"}">${escapeHtml(x.qaFlag)}</span></td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+/* ========= Startup: auto-load local library ========= */
+window.addEventListener("DOMContentLoaded", () => {
+  const local = loadLocalLibrary();
+  if (local && local.canonicalCodes) {
+    LIB = local;
+    if (!LIB.defaults) LIB.defaults = {};
+    if (!LIB.canonicalCodes) LIB.canonicalCodes = [];
+
+    el("btnValidateLib").disabled = false;
+    el("btnDownloadLib").disabled = false;
+    el("btnUseLocal").disabled = false;
+    el("btnResetLocal").disabled = false;
+    el("btnLoadCSV").disabled = false;
+
+    el("libStatus").textContent = `Library loaded from local safety copy • ${LIB.canonicalCodes.length} codes`;
+    el("localStatus").textContent = "Auto-save local safety copy is ON.";
+  } else {
+    el("localStatus").textContent = "Auto-save local safety copy is ON. Load your shared-folder JSON to start.";
+  }
+});
+</script>
+</body>
+</html>
+
+
+

@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "defaults": {
+    "labelStyle": "AB_Default",
+    "color": "By Layer",
+    "featureLayerByCategory": {
+      "CONTROL": "AB_CONTROL",
+      "GRADES": "AB_GRADES",
+      "ALIGNMENT": "AB_ALIGNMENT",
+      "PAVEMENT": "AB_PAVEMENT",
+      "DRAINAGE": "AB_DRAINAGE",
+      "UTIL": "AB_UTIL",
+      "STRUCT": "AB_STRUCT",
+      "EROSION": "AB_EROSION",
+      "TEMP": "AB_TEMP",
+      "REVIEW": "AB_REVIEW"
+    },
+    "includeInSurfaceByCategory": {
+      "GRADES": "Yes",
+      "CONTROL": "No",
+      "ALIGNMENT": "No",
+      "PAVEMENT": "No",
+      "DRAINAGE": "No",
+      "UTIL": "No",
+      "STRUCT": "No",
+      "EROSION": "No",
+      "TEMP": "No",
+      "REVIEW": "No"
+    },
+    "attributesSchema": "RawPointID:Text; RawDesc:Text; SourceCSV:Text; QAFlag:Text"
+  },
+  "canonicalCodes": [
+    {
+      "code": "CONTROL.BM",
+      "name": "Benchmark",
+      "category": "CONTROL",
+      "rules": [
+        { "type": "pointId_regex", "value": "^bm\\b.*" },
+        { "type": "desc_contains", "value": "benchmark" },
+        { "type": "desc_contains", "value": "bench" }
+      ]
+    },
+    {
+      "code": "CONTROL.TS_CTRL",
+      "name": "Total Station Control",
+      "category": "CONTROL",
+      "rules": [
+        { "type": "pointId_regex", "value": "^ts\\d+$" },
+        { "type": "desc_contains", "value": "total station control" }
+      ]
+    },
+    {
+      "code": "CONTROL.MON",
+      "name": "Monument",
+      "category": "CONTROL",
+      "rules": [
+        { "type": "pointId_regex", "value": "^(ir|ip)(\\b|\\d+).*" },
+        { "type": "desc_contains", "value": "iron rod" },
+        { "type": "desc_contains", "value": "iron pipe" },
+        { "type": "desc_contains", "value": "iron pin" },
+        { "type": "desc_contains", "value": "iron rod w cap" },
+        { "type": "desc_contains", "value": "ir cap" }
+      ]
+    },
+    {
+      "code": "CONTROL.XSCR",
+      "name": "X Scribe / Control Mark",
+      "category": "CONTROL",
+      "rules": [
+        { "type": "pointId_contains", "value": "x scribe" },
+        { "type": "desc_contains", "value": "x scribe" }
+      ]
+    },
+    {
+      "code": "CONTROL.UNK_PTRA",
+      "name": "Unknown Control (PTRA)",
+      "category": "CONTROL",
+      "qaFlag": "REVIEW_REQUIRED",
+      "rules": [
+        { "type": "desc_exact", "value": "PTRA" },
+        { "type": "pointId_exact", "value": "ptra" }
+      ]
+    },
+    {
+      "code": "CONTROL.UNK_PFLY",
+      "name": "Unknown Control (PFLY)",
+      "category": "CONTROL",
+      "qaFlag": "REVIEW_REQUIRED",
+      "rules": [
+        { "type": "desc_exact", "value": "PFLY" },
+        { "type": "pointId_exact", "value": "pfly" }
+      ]
+    },
+    {
+      "code": "GRADES.EG",
+      "name": "Existing Ground",
+      "category": "GRADES",
+      "rules": [
+        { "type": "pointId_regex", "value": "^g\\d*(\\b|\\s).*" },
+        { "type": "desc_contains", "value": "ground" }
+      ]
+    },
+    {
+      "code": "GRADES.FG",
+      "name": "Finish Grade",
+      "category": "GRADES",
+      "rules": [
+        { "type": "pointId_regex", "value": "^fg\\d*(\\b|\\s).*" },
+        { "type": "desc_contains", "value": "finish grade" }
+      ]
+    },
+    {
+      "code": "GRADES.SG",
+      "name": "Subgrade",
+      "category": "GRADES",
+      "rules": [
+        { "type": "pointId_regex", "value": "^subgrade\\d*(\\b|\\s).*" },
+        { "type": "desc_contains", "value": "subgrade" }
+      ]
+    },
+    {
+      "code": "ALIGNMENT.CLRD",
+      "name": "Centerline (Existing Road)",
+      "category": "ALIGNMENT",
+      "rules": [
+        { "type": "pointId_regex", "value": "^clrd\\d*$" },
+        { "type": "desc_contains", "value": "centerline ex road" }
+      ]
+    },
+    {
+      "code": "PAVEMENT.EOP",
+      "name": "Edge of Pavement",
+      "category": "PAVEMENT",
+      "rules": [
+        { "type": "pointId_regex", "value": "^eop\\d*$" },
+        { "type": "desc_contains", "value": "eop" },
+        { "type": "desc_contains", "value": "pave eop" }
+      ]
+    },
+    {
+      "code": "DRAINAGE.DITCH_CL",
+      "name": "Ditch Centerline",
+      "category": "DRAINAGE",
+      "rules": [
+        { "type": "pointId_contains", "value": "ditch cen" },
+        { "type": "desc_contains", "value": "ditch cen" }
+      ]
+    },
+    {
+      "code": "TEMP.TEMP",
+      "name": "Temporary / Check Point",
+      "category": "TEMP",
+      "rules": [
+        { "type": "pointId_regex", "value": "^temp\\d*$" },
+        { "type": "desc_contains", "value": "temp" }
+      ]
+    },
+    {
+      "code": "REVIEW.UNMAPPED",
+      "name": "Needs Review (Unmapped)",
+      "category": "REVIEW",
+      "rules": []
+    }
+  ]
+}
+
